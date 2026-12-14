@@ -1,0 +1,9 @@
+---
+# From the SITES associative array in sites/configure-sites.sh
+webapp_sites:
+  api: 8081
+  admin: 8082
+  metrics: 8083
+
+# External service the script calls via curl
+webapp_inventory_api_url: http://inventory.internal

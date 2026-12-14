@@ -1,0 +1,5 @@
+---
+webapp_site_packages:
+  - nginx
+  - curl
+  - python3-certbot

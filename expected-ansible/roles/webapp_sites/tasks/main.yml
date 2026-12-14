@@ -1,0 +1,58 @@
+---
+# source /etc/os-release + if/elif on $ID -> dropped; Ansible already knows
+# the OS. Per-OS package lists live in vars/Debian.yml and vars/RedHat.yml.
+- name: Load OS-specific variables
+  ansible.builtin.include_vars: "{{ ansible_os_family }}.yml"
+  failed_when: false
+
+- name: Install site packages
+  ansible.builtin.package:
+    name: "{{ webapp_site_packages }}"
+    state: present
+
+# for user ... + "if ! id" guard -> user module (idempotent, guard not needed)
+- name: Create system users
+  ansible.builtin.user:
+    name: "{{ item }}"
+    system: true
+    shell: /usr/sbin/nologin
+  loop:
+    - appbot
+    - monitoring
+
+# for site in "${!SITES[@]}" -> loop over the dict
+- name: Create site directories
+  ansible.builtin.file:
+    path: "/var/www/{{ item.key }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ webapp_sites | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# heredoc writing a config with variables -> template
+- name: Configure site server blocks
+  ansible.builtin.template:
+    src: site.conf.j2
+    dest: "/etc/nginx/conf.d/{{ item.key }}.conf"
+    mode: "0644"
+  loop: "{{ webapp_sites | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  notify: Reload nginx
+
+# curl POST to the inventory API -> uri module
+- name: Register sites with inventory API
+  ansible.builtin.uri:
+    url: "{{ webapp_inventory_api_url }}/api/v1/sites"
+    method: POST
+    body:
+      name: "{{ item.key }}"
+      port: "{{ item.value }}"
+    body_format: json
+    status_code:
+      - 200
+      - 201
+  loop: "{{ webapp_sites | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
