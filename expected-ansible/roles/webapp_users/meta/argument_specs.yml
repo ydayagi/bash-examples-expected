@@ -1,0 +1,21 @@
+---
+argument_specs:
+  main:
+    short_description: Add, remove or list application users from a CSV file
+    options:
+      action:
+        description: What to do with the users
+        type: str
+        required: true
+        choices:
+          - add
+          - remove
+          - list
+      users_file:
+        description: CSV file with "user,role" rows
+        type: str
+        required: true
+      dry_run:
+        description: Report what would happen without making changes (-n flag)
+        type: boolean
+        default: false

@@ -1,0 +1,18 @@
+---
+# The until-loop (restart, sleep, count, alert when over the limit) is a timed
+# retry procedure: kept as bash, deployed and run as a script.
+- name: Watch service and restart up to the limit
+  ansible.builtin.script: >-
+    files/watchdog.sh {{ service_name }} {{ max_restarts }} {{ interval }} {{ webapp_alert_webhook }}
+  changed_when: true
+
+# df pipeline over small data -> facts replace machine introspection
+- name: Ensure /var is not nearly full
+  ansible.builtin.assert:
+    that:
+      - "((item.size_total - item.size_available) * 100 / item.size_total) | round | int <= 85"
+    fail_msg: "Disk usage on /var exceeds 85%"
+  when: item.mount == '/var'
+  loop: "{{ ansible_facts.mounts }}"
+  loop_control:
+    label: "{{ item.mount }}"

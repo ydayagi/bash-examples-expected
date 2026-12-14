@@ -89,7 +89,7 @@ Every bash line becomes exactly one of three things. The instruction to the LLM 
 Kept scripts are deployed, not converted:
 
 - The script file is copied verbatim into the role's `files/` directory (checklist item, category `files`) and deployed with an `ansible.builtin.copy` task
-- A script run by cron that is kept as Bash becomes exactly two plan items: copy the file, and one `ansible.builtin.cron` task (name, schedule, command pointing at the deployed path). System-wide installs use a file in `/etc/cron.d` via `copy`
+- A script run by cron that is kept as Bash becomes exactly two plan items: copy the file, and one `ansible.builtin.cron` task (name, schedule, command pointing at the deployed path). When the cron entry runs a flow that was fully converted, the entry schedules the flow's run playbook. System-wide installs use a file in `/etc/cron.d` via `copy` or `ansible.builtin.cron` with `cron_file`
 
 All plan items are concrete operations (`category`, `source_path`, `target_path`) — the same checklist format the export pipeline already consumes.
 

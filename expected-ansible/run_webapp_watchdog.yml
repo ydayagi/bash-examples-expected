@@ -1,0 +1,5 @@
+---
+- name: Watch webapp service
+  hosts: all
+  roles:
+    - role: webapp_watchdog

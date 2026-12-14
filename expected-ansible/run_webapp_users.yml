@@ -1,0 +1,5 @@
+---
+- name: Manage webapp users
+  hosts: all
+  roles:
+    - role: webapp_users

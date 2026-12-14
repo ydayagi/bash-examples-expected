@@ -1,0 +1,71 @@
+---
+# "while IFS=, read" over the CSV -> slurp + parse into a list of [user, role] rows
+- name: Read users file
+  ansible.builtin.slurp:
+    src: "{{ users_file }}"
+  register: users_raw
+
+- name: Parse user rows
+  ansible.builtin.set_fact:
+    user_rows: >-
+      {{ users_raw.content | b64decode | trim | split('\n')
+         | select('match', '^[^,]+,.+') | map('split', ',') | list }}
+
+# "case $ACTION" -> one task group per branch, selected with when
+# getopts -n -> the dry_run parameter
+- name: Add or update users
+  ansible.builtin.user:
+    name: "{{ item.0 }}"
+    shell: "{{ webapp_user_shells[item.1] | default(webapp_user_default_shell) }}"
+    state: present
+    create_home: true
+  loop: "{{ user_rows }}"
+  loop_control:
+    label: "{{ item.0 }}"
+  when:
+    - action == 'add'
+    - not dry_run
+
+# "if role = admin -> usermod -aG sudo" -> groups on the user module
+- name: Grant admin users the sudo group
+  ansible.builtin.user:
+    name: "{{ item.0 }}"
+    groups: sudo
+    append: true
+  loop: "{{ user_rows }}"
+  loop_control:
+    label: "{{ item.0 }}"
+  when:
+    - action == 'add'
+    - item.1 == 'admin'
+    - not dry_run
+
+- name: Remove users
+  ansible.builtin.user:
+    name: "{{ item.0 }}"
+    state: absent
+  loop: "{{ user_rows }}"
+  loop_control:
+    label: "{{ item.0 }}"
+  when:
+    - action == 'remove'
+    - not dry_run
+
+# "id $user" checks -> command with failed_when: false, result reported via debug
+- name: Check users
+  ansible.builtin.command: id {{ item.0 }}
+  register: user_check
+  failed_when: false
+  changed_when: false
+  loop: "{{ user_rows }}"
+  loop_control:
+    label: "{{ item.0 }}"
+  when: action == 'list'
+
+- name: List users
+  ansible.builtin.debug:
+    msg: "{{ item.item.0 }}: {{ 'present' if item.rc == 0 else 'absent' }} ({{ item.item.1 }})"
+  loop: "{{ user_check.results }}"
+  loop_control:
+    label: "{{ item.item.0 }}"
+  when: action == 'list'
