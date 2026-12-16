@@ -45,19 +45,15 @@ Bash repos have no declared structure, so init reconstructs it:
 
 ## The example repository
 
-`bash-examples` is the evaluation input for the Bash pipeline. It contains two kinds of flows: flows over shared sourced files, and self-contained single-script flows.
-
-### Flows over shared files
-
-Seven root scripts source `lib/common.sh` (functions) and `config/app.env` (variables). The shared pair becomes its own role, and each root becomes a flow role referencing it. `cron/db-backup.cron` is an external caller of the backup flow; `users/users.csv` is a data file read as an argument:
+`bash-examples` is the evaluation input for the Bash pipeline. One script per node; an arrow means the script sources or calls the other. Nodes with no arrows are self-contained roots, each a single-script flow:
 
 ```mermaid
 flowchart TD
     CRON["cron/db-backup.cron"] -->|"external caller"| DBBACKUP["backup/db-backup.sh"]
 
-    subgraph SHARED["Sourced by all flows below"]
-        COMMON["lib/common.sh — functions"]
-        APPENV["config/app.env — variables"]
+    subgraph SHARED["Sourced files"]
+        COMMON["lib/common.sh"]
+        APPENV["config/app.env"]
     end
 
     DBBACKUP --> COMMON
@@ -75,24 +71,20 @@ flowchart TD
     USERS["users/manage-users.sh"] --> COMMON
     USERS --> APPENV
     USERSCSV["users/users.csv"] -.->|"read as argument"| USERS
+
+    ROTATE["backup/rotate-snapshots.sh"]
+    WIZARD["bootstrap/setup-wizard.sh"]
+    INITDB["db/init-database.sh"]
+    PUSH["deploy/push-artifacts.sh"]
+    RELEASE["deploy/release.sh"]
+    WAITSTEP["deploy/wait-for-step.sh"]
+    HUNG["maintenance/restart-hung-workers.sh"]
+    LOGS["monitoring/analyze-logs.sh"]
+    METRICS["monitoring/collect-metrics.sh"]
+    REPO["packages/install-repo.sh"]
+    CERTS["ssl/renew-certs.sh"]
+    VPN["vpn/vpn-install-wizard.sh"]
 ```
-
-### Self-contained flows
-
-Each of these roots sources and calls nothing inside the repository; each is a single-script flow (one module, one role):
-
-- `backup/rotate-snapshots.sh` — `flock` lock, arrays as command options, C-style `for ((...))` rotation, `printf '%(%F %T)T'`
-- `bootstrap/setup-wizard.sh` — interactive `read -rp`, `select` menu, variable indirection `${!var}`, `eval` command building
-- `db/init-database.sh` — `read -s` password prompt, `mktemp` + `trap`, heredoc piped into `psql` stdin, `shopt -s nullglob`, `sed -i`, grep-or-append
-- `deploy/push-artifacts.sh` — indexed arrays, `${var%%:*}`/`${var##*:}` splitting, parallel background jobs with `wait`, `trap EXIT`, rsync over ssh
-- `deploy/release.sh` — `mktemp -d`, git clone/tag/push, printf-built JSON, escalating-backoff retry honoring `Retry-After`, env-file editing
-- `deploy/wait-for-step.sh` — `wait -n` (first finished job), bare `wait` (all children), foreign-PID polling with `kill -0`, `nullglob`
-- `maintenance/restart-hung-workers.sh` — `ps | awk` pipelines, pipe-into-while `kill` loop, `pgrep -c`
-- `monitoring/analyze-logs.sh` — `awk | sort | uniq -c | sort | head` chains, pipe-into-while with per-client curl, `journalctl | tail`, mail
-- `monitoring/collect-metrics.sh` — paginated-API `while :` loop with breaks, jq pipelines, env-var defaults
-- `packages/install-repo.sh` — manual `while [ $# -gt 0 ]` long-option parsing, `curl`→`wget` fallback, `PIPESTATUS` with `pipefail` toggling, `fuser` dpkg-lock wait, `sort -rV` version comparison
-- `ssl/renew-certs.sh` — while-read over a domains file, command-substitution chains, date arithmetic, `case` reload targets, `logger`
-- `vpn/vpn-install-wizard.sh` — namerefs (`local -n`), `=~` regex validation with `BASH_REMATCH`, process substitution feeding a read loop, here-strings, `case` menu, bitwise CIDR→netmask arithmetic
 
 ## What the analysis extracts
 
