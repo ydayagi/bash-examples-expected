@@ -1,6 +1,0 @@
----
-dependencies:
-  - role: webapp_common
-    vars:
-      webapp_dirs:
-        - /etc/nginx/conf.d

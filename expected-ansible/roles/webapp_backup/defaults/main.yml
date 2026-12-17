@@ -1,3 +1,0 @@
----
-webapp_backup_dir: "/var/backups/{{ webapp_name }}"
-webapp_backup_retention_days: 30

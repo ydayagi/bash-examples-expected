@@ -1,4 +1,0 @@
----
-webapp_alert_webhook: http://alerts.internal/api/v1/notify
-watchdog_max_restarts: 3
-watchdog_interval: 10

@@ -1,5 +1,0 @@
----
-- name: Back up webapp database
-  hosts: all
-  roles:
-    - role: webapp_backup

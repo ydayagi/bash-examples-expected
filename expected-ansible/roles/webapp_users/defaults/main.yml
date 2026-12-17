@@ -1,8 +1,0 @@
----
-# From the SHELLS associative array in users/manage-users.sh
-webapp_user_shells:
-  admin: /bin/bash
-  dev: /bin/bash
-  bot: /usr/sbin/nologin
-
-webapp_user_default_shell: /usr/sbin/nologin

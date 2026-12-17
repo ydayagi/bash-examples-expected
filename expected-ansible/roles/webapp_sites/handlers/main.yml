@@ -1,7 +1,0 @@
----
-# systemctl reload nginx at the end of the script -> handler notified by the
-# tasks that change configuration.
-- name: Reload nginx
-  ansible.builtin.systemd:
-    name: nginx
-    state: reloaded

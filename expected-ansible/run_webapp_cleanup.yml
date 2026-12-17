@@ -1,5 +1,0 @@
----
-- name: Clean up webapp files and logs
-  hosts: all
-  roles:
-    - role: webapp_cleanup
